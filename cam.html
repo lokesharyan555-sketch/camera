@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Camera with Location</title>
+<style>
+body{
+    font-family: Arial;
+    text-align:center;
+    background:#f2f2f2;
+}
+video, canvas{
+    width:95%;
+    max-width:400px;
+    border:2px solid black;
+    margin-top:10px;
+}
+button{
+    padding:10px 20px;
+    margin:10px;
+    font-size:16px;
+}
+#info{
+    margin-top:10px;
+    font-weight:bold;
+}
+</style>
+</head>
+<body>
+
+<h2>Camera with Location, Date & Time</h2>
+
+<video id="video" autoplay></video>
+<br>
+<button onclick="capturePhoto()">Capture Photo</button>
+<canvas id="canvas"></canvas>
+
+<div id="info">Fetching location...</div>
+
+<script>
+let latitude = "";
+let longitude = "";
+let address = "";
+
+// Start Camera
+navigator.mediaDevices.getUserMedia({ video: true })
+.then(stream => {
+    document.getElementById("video").srcObject = stream;
+})
+.catch(err => {
+    alert("Camera access denied!");
+});
+
+// Get Location
+if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(async function(position){
+        latitude = position.coords.latitude;
+        longitude = position.coords.longitude;
+
+        // Reverse Geocoding using OpenStreetMap
+        let response = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`
+        );
+        let data = await response.json();
+        address = data.display_name;
+
+        document.getElementById("info").innerHTML =
+        "Latitude: " + latitude + "<br>" +
+        "Longitude: " + longitude + "<br>" +
+        "Address: " + address;
+    });
+}else{
+    alert("Geolocation not supported!");
+}
+
+// Capture Photo
+function capturePhoto(){
+    let video = document.getElementById("video");
+    let canvas = document.getElementById("canvas");
+    let context = canvas.getContext("2d");
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    context.drawImage(video, 0, 0);
+
+    let now = new Date();
+    let dateTime = now.toLocaleString();
+
+    // Add Text Overlay
+    context.fillStyle = "red";
+    context.font = "18px Arial";
+    context.fillText("Lat: " + latitude, 10, 25);
+    context.fillText("Lon: " + longitude, 10, 50);
+    context.fillText(dateTime, 10, 75);
+    context.fillText(address, 10, 100);
+}
+</script>
+
+</body>
+</html>
